@@ -9,32 +9,44 @@ import Wish from '../components/Wish.astro';
 import Album from '../components/Album.astro';
 import PortraitStack from '../components/PortraitStack.astro';
 import Flower from '../components/Flower.astro';
-import { photos, photoPath } from '../data/photos';
-const cover = photos[0];
+import GiftEntrance from '../components/GiftEntrance.astro';
+const previewImage = new URL(`${import.meta.env.BASE_URL.replace(/\/$/, '')}/gift-preview.jpg`, Astro.site);
 ---
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#faf5ef" />
-    <title>Happy Birthday, Tita Shiela Mae!</title>
-    <meta name="description" content="A birthday wish and a family photo album for Tita Shiela Mae." />
-    <meta property="og:title" content="Happy Birthday, Tita Shiela Mae!" />
-    <meta property="og:description" content="A little birthday album for you, Tita. Open it and make a wish." />
+    <meta name="theme-color" content="#502b3a" />
+    <title>A gift for Tita Shiela Mae</title>
+    <meta name="description" content="A little birthday surprise for you, Tita. Tap to open your gift." />
+    <meta property="og:title" content="A gift for Tita Shiela Mae" />
+    <meta property="og:description" content="A little birthday surprise for you, Tita." />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content={new URL(photoPath('cover'), Astro.site).href} />
-    <meta property="og:image:alt" content={cover.alt} />
+    <meta property="og:image" content={previewImage.href} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A wrapped birthday present for Tita Shiela Mae." />
+    <script is:inline>
+      // Section links shared from inside the album still start with the wrapped gift.
+      if (location.hash === '#album' || location.hash === '#birthday') {
+        history.replaceState(history.state, '', location.pathname + location.search);
+      }
+    </script>
     <link rel="icon" href="data:," />
+    <style is:inline>
+      [data-gift]:not([open]) + [data-album-content] { display:none; }
+    </style>
   </head>
   <body>
+    <GiftEntrance>
     <header class="masthead shell">
       <a class="dedication" href="#birthday"><span class="mini-flower"><Flower small /></span> For Tita</a>
       <nav aria-label="Album navigation"><a class="nav-album" href="#album"><i aria-hidden="true"></i>Photo album</a></nav>
     </header>
     <main>
       <section class="cover shell" id="birthday" aria-labelledby="birthday-title">
-        <h1 id="birthday-title"><span class="greeting">Happy birthday, </span><span class="name">Tita <em>Shiela</em></span> <em class="name last-name">Mae<span>.</span></em></h1>
+        <h1 id="birthday-title" tabindex="-1"><span class="greeting">Happy birthday, </span><span class="name">Tita <em>Shiela</em></span> <em class="name last-name">Mae<span>.</span></em></h1>
         <PortraitStack />
         <div class="dedication-body">
           <p>I’m so lucky I get to call you my tita. Here’s to more family lunches, one more group photo, and the biggest slice of cake for you.</p>
@@ -44,5 +56,6 @@ const cover = photos[0];
       <Album />
     </main>
     <footer class="shell"><p>made by breanne paolo suan</p></footer>
+    </GiftEntrance>
   </body>
 </html>

@@ -47,6 +47,7 @@ import { photos, photoPath } from '../data/photos';
   const thumb = document.querySelector<HTMLElement>('.track span')!;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   function updateTrack() {
+    if (!rail.clientWidth || !rail.scrollWidth) return;
     const maxScroll = rail.scrollWidth - rail.clientWidth;
     const ratio = rail.clientWidth / rail.scrollWidth;
     thumb.style.width = `${ratio * 100}%`;
