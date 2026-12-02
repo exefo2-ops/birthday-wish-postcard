@@ -1,0 +1,48 @@
+---
+import '@fontsource/instrument-serif/latin-400.css';
+import '@fontsource/instrument-serif/latin-400-italic.css';
+import '@fontsource/dm-sans/latin-400.css';
+import '@fontsource/dm-sans/latin-600.css';
+import '@fontsource/cormorant-garamond/latin-500-italic.css';
+import '../styles/page.css';
+import Wish from '../components/Wish.astro';
+import Album from '../components/Album.astro';
+import PortraitStack from '../components/PortraitStack.astro';
+import Flower from '../components/Flower.astro';
+import { photos, photoPath } from '../data/photos';
+const cover = photos[0];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#faf5ef" />
+    <title>Happy Birthday, Tita Shiela Mae!</title>
+    <meta name="description" content="A birthday wish and a family photo album for Tita Shiela Mae." />
+    <meta property="og:title" content="Happy Birthday, Tita Shiela Mae!" />
+    <meta property="og:description" content="A little birthday album for you, Tita. Open it and make a wish." />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content={new URL(photoPath('cover'), Astro.site).href} />
+    <meta property="og:image:alt" content={cover.alt} />
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <header class="masthead shell">
+      <a class="dedication" href="#birthday"><span class="mini-flower"><Flower small /></span> For Tita</a>
+      <nav aria-label="Album navigation"><a class="nav-album" href="#album"><i aria-hidden="true"></i>Photo album</a></nav>
+    </header>
+    <main>
+      <section class="cover shell" id="birthday" aria-labelledby="birthday-title">
+        <h1 id="birthday-title"><span class="greeting">Happy birthday, </span><span class="name">Tita <em>Shiela</em></span> <em class="name last-name">Mae<span>.</span></em></h1>
+        <PortraitStack />
+        <div class="dedication-body">
+          <p>I’m so lucky I get to call you my tita. Here’s to more family lunches, one more group photo, and the biggest slice of cake for you.</p>
+          <div class="cover-actions"><Wish /><button class="play-memories" type="button" data-play-memories><i aria-hidden="true"></i>Play slideshow</button></div>
+        </div>
+      </section>
+      <Album />
+    </main>
+    <footer class="shell"><p>made by breanne paolo suan</p></footer>
+  </body>
+</html>

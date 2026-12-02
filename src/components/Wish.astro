@@ -1,0 +1,162 @@
+---
+const petals = Array.from({ length: 18 }, (_, i) => {
+  const angle = ((i * 137.5) % 360) * Math.PI / 180;
+  const spread = 60 + (i * 11) % 92;
+  const inks = ['#bd7b7e', '#a94762', '#c89b5e', '#7c8a68'];
+  return `--x:${Math.round(Math.cos(angle) * spread)}px;--y:${Math.round(Math.sin(angle) * 45 - 62)}px;--r:${i * 39}deg;--delay:${i % 4 * 30}ms;--petal:${inks[i % inks.length]}`;
+});
+---
+
+<div class="wish-card" data-wish-card>
+  <button class="wish-trigger" type="button" aria-haspopup="dialog" data-open-wish>
+    <span class="tiny-candle" aria-hidden="true"></span>
+    Make a wish
+  </button>
+
+  <dialog class="wish-letter" aria-labelledby="wish-letter-title" data-wish-dialog>
+    <div class="letter-sheet">
+      <button class="close-letter" type="button" aria-label="Close birthday wish" data-close-wish>
+        <span aria-hidden="true"></span> Close
+      </button>
+      <header>
+        <p class="salute">Dear Tita Shiela Mae,</p>
+        <h2 id="wish-letter-title">A birthday wish</h2>
+      </header>
+      <div class="candle-scene" aria-hidden="true">
+        <div class="candle-halo"></div>
+        <div class="candle">
+          <span class="flame"></span><span class="wick"></span>
+        </div>
+        <span class="holder"></span>
+        <div class="petals">
+          {petals.map(style => <i style={style}></i>)}
+        </div>
+      </div>
+      <div class="letter-message">
+        <p data-before-wish>I hope you get the first slice of cake today, Tita. Close your eyes and save a little wish for yourself.</p>
+        <p class="revealed-note" data-after-wish hidden>Maligayang kaarawan, Tita! Sana bumalik sa’yo ang lahat ng saya at pagmamahal na ibinibigay mo sa amin. Mahal kita!</p>
+      </div>
+      <button class="candle-action" type="button" data-candle-action>Blow out the candle</button>
+      <p class="signature">With love, <em>Breanne</em></p>
+      <span class="wish-announcement" role="status" aria-live="polite" aria-atomic="true"></span>
+    </div>
+  </dialog>
+</div>
+
+<script>
+  for (const component of document.querySelectorAll<HTMLElement>('[data-wish-card]')) {
+    const openButton = component.querySelector<HTMLButtonElement>('[data-open-wish]')!;
+    const dialog = component.querySelector<HTMLDialogElement>('[data-wish-dialog]')!;
+    const closeButton = dialog.querySelector<HTMLButtonElement>('[data-close-wish]')!;
+    const candleButton = dialog.querySelector<HTMLButtonElement>('[data-candle-action]')!;
+    const before = dialog.querySelector<HTMLElement>('[data-before-wish]')!;
+    const after = dialog.querySelector<HTMLElement>('[data-after-wish]')!;
+    const announcement = dialog.querySelector<HTMLElement>('.wish-announcement')!;
+    let oldOverflow = '';
+
+    function lightCandle(lit: boolean) {
+      dialog.classList.toggle('made-wish', !lit);
+      before.hidden = !lit;
+      after.hidden = lit;
+      candleButton.textContent = lit ? 'Blow out the candle' : 'Relight the candle';
+      announcement.textContent = lit ? '' : after.textContent;
+    }
+
+    openButton.addEventListener('click', () => {
+      if (dialog.open) return;
+      lightCandle(true);
+      oldOverflow = document.documentElement.style.overflow;
+      dialog.showModal();
+      document.documentElement.style.overflow = 'hidden';
+      candleButton.focus({ preventScroll: true });
+    });
+    closeButton.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', event => {
+      if (event.target === dialog) dialog.close();
+    });
+    dialog.addEventListener('close', () => {
+      if (dialog.open) return;
+      document.documentElement.style.overflow = oldOverflow;
+      openButton.focus({ preventScroll: true });
+    });
+    candleButton.addEventListener('click', () => lightCandle(dialog.classList.contains('made-wish')));
+  }
+</script>
+
+<style>
+  .wish-card { display: inline-flex; }
+  .wish-trigger, .candle-action, .close-letter { font-family: var(--sans, system-ui, sans-serif); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .wish-trigger, .candle-action {
+    display: inline-flex; align-items: center; justify-content: center; gap: .72rem; width: fit-content; min-height: 46px;
+    padding: .73rem 1.32rem; border: 1px solid #792d3d; border-radius: 100px;
+    background: #792d3d; color: #fff8ee; font-weight: 600; font-size: .94rem;
+    line-height: 1.25; letter-spacing: .01em; transition: background .18s, transform .18s;
+  }
+  .wish-trigger:focus-visible, .candle-action:focus-visible, .close-letter:focus-visible { outline: 2px solid #792d3d; outline-offset: 4px; }
+  .wish-trigger:active, .candle-action:active { transform: scale(.97); }
+  @media (hover: hover) {
+    .wish-trigger:hover, .candle-action:hover { background: #602332; transform: translateY(-2px); }
+    .close-letter:hover { background-color: #eddfd6; }
+  }
+  .tiny-candle { width: 6px; height: 11px; border-radius: 1.5px; position: relative; margin-top: 6px; background: repeating-linear-gradient(-35deg, #fff6e9 0 3px, #c78585 3px 4px); }
+  .tiny-candle::before { content: ''; position: absolute; width: 5px; height: 7px; left: .5px; bottom: calc(100% + 1.5px); border-radius: 80% 5% 70% 50%; background: #ffca80; transform: rotate(-9deg); }
+  .wish-letter {
+    padding: 0; border: 0; margin: auto; inset: 0; width: min(26rem, calc(100% - 2rem));
+    max-height: calc(100dvh - 2rem); overflow: auto; overscroll-behavior: contain;
+    color: #362b29; background: #fbf6ee; border-radius: 3px;
+    box-shadow: 0 22px 80px #21101655; text-align: center;
+  }
+  .wish-letter::backdrop { background: #231b20ad; backdrop-filter: blur(5px); }
+  .wish-letter[open] { animation: letter-open .36s cubic-bezier(.2,.8,.2,1) both; }
+  .wish-letter[open]::backdrop { animation: veil-open .27s ease-out both; }
+  .letter-sheet {
+    position: relative; display: flex; flex-direction: column; align-items: center;
+    padding: clamp(2.8rem, 7vh, 3.3rem) clamp(1.25rem, 6vw, 2.55rem) 2rem;
+    background: radial-gradient(ellipse at 50% 55%, #fffaf1 5%, #fbf6ee 80%);
+  }
+  .letter-sheet::before { content: ''; position: absolute; pointer-events: none; inset: 9px; border: 1px solid #c9aa9855; }
+  .close-letter { position: absolute; display: grid; place-items: center; z-index: 2; right: .65rem; top: .65rem; width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; color: #6a4340; transition: background .16s; }
+  .close-letter { display:inline-flex; gap:.45rem; align-items:center; justify-content:center; width:auto; padding-inline:.7rem; font-size:.94rem; border-radius:1rem; }
+  .close-letter span, .close-letter span::after { display: block; content: ''; width: 13px; height: 1.5px; border-radius: 2px; background: currentColor; transform: rotate(45deg); }
+  .close-letter span::after { transform: rotate(90deg); }
+  .salute, .signature, .wish-letter h2 { font-family: var(--serif, Georgia, serif); }
+  .salute { font-size: 1.12rem; font-style: italic; line-height: 1.4; margin: 0 0 .32rem; color: #744c4f; }
+  .wish-letter h2 { margin: 0; font-size: clamp(2.45rem, 7vw, 3.2rem); line-height: 1.05; font-weight: 400; letter-spacing: -.055em; }
+  .candle-scene { position: relative; isolation: isolate; width: 100%; height: 8.9rem; margin: .6rem 0 .05rem; }
+  .candle-halo { position: absolute; left: 50%; bottom: 22%; width: 8rem; height: 7rem; transform: translateX(-50%); background: radial-gradient(ellipse at center, #ffd99450, transparent 68%); transition: opacity .42s; }
+  .candle { position: absolute; bottom: 18px; left: calc(50% - 9px); width: 18px; height: 68px; border-radius: 3px 3px 2px 2px; background: repeating-linear-gradient(-36deg,#f9d8cb 0px 10px,#bf6876 10px 15px,#e7a1a7 15px 17px); box-shadow: inset -3px 0 4px #8b56664f, inset 2px 0 2px #fff3d7aa; }
+  .wick { position: absolute; bottom: 99%; left: calc(50% - 1px); width: 2px; height: 6px; background: #554238; border-radius: 2px; transform: rotate(8deg); }
+  .flame { position: absolute; bottom: calc(100% + 4px); left: 2px; width: 13px; height: 25px; border-radius: 80% 12% 70% 48%; background: radial-gradient(ellipse at 50% 80%, #fff4c3 0 23%, #ffc36a 35% 59%, #dd7e54 83%); transform-origin: center bottom; animation: flame-sway 1.6s ease-in-out alternate infinite; transition: opacity .18s; }
+  .holder { position: absolute; bottom: 6px; left: calc(50% - 22px); width: 44px; height: 15px; border-radius: 1px 1px 50% 50% / 3px 3px 100% 100%; background: linear-gradient(90deg,#98723c,#ceb381 35%,#b89966 70%,#9b713f); }
+  .holder::after { content: ''; position: absolute; bottom: -2px; left: 22%; width: 56%; height: 3px; background: #9f7c4e; border-radius: 100%; box-shadow: 0 3px 4px 1px #63503826; }
+  .letter-message { width: 100%; max-width: 32ch; display: grid; align-items: center; margin: .8rem 0 1.15rem; }
+  .letter-message p { margin: 0; font-family: var(--sans, system-ui, sans-serif); font-size: 1rem; font-weight: 400; line-height: 1.55; color: #493d3b; text-wrap: pretty; }
+  .letter-message .revealed-note { color: #792d3d; }
+  .signature { display: flex; align-items: baseline; gap: .32em; margin: 1.2rem 0 0; font-size: 1rem; color: #684e4c; line-height: 1.3; }
+  .signature em { font-size: 1.3rem; font-weight: 400; }
+  .petals { position: absolute; left: 50%; bottom: 7.15rem; width: 0; height: 0; pointer-events: none; }
+  .petals i { position: absolute; left: -3px; top: -2px; width: 6px; height: 9px; opacity: 0; border-radius: 80% 16% 75% 30%; background: var(--petal); }
+  .made-wish .flame, .made-wish .candle-halo { opacity: 0; }
+  .wick::after { content:''; position:absolute; left:-3px; bottom:7px; width:9px; height:25px; border-left:2px solid #a58e86; border-radius:50%; opacity:0; transform-origin:50% 100%; }
+  .made-wish .wick::after { animation:candle-smoke 1.2s ease-out both; }
+  @keyframes candle-smoke { 10% { opacity:.55; } 65% { opacity:.24; transform:translate(3px,-7px) rotate(18deg) scale(1.3); } 100% { opacity:0; transform:translate(-1px,-15px) rotate(-10deg) scale(1.5); } }
+  .made-wish .petals i { animation: petal-fall 1.15s ease-out var(--delay) both; }
+  .made-wish .revealed-note { animation: ink-appear .45s ease-out both; }
+  .wish-announcement { position: absolute; overflow: hidden; height: 1px; width: 1px; clip-path: inset(50%); white-space: nowrap; }
+  @keyframes flame-sway { from { transform: rotate(3deg) scale(.97,.99); } to { transform: rotate(-7deg) scale(1.03,1.03); } }
+  @keyframes letter-open { from { opacity: 0; transform: translateY(12px) rotate(-1deg); } to { opacity: 1; transform: none; } }
+  @keyframes veil-open { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes ink-appear { from { opacity: .1; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+  @keyframes petal-fall {
+    0% { transform: translate(0,0) scale(.5) rotate(0deg); opacity: 0; }
+    12% { opacity: .85; }
+    52% { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: .95; }
+    100% { transform: translate(var(--x), calc(var(--y) + 32px)) rotate(calc(var(--r) + 80deg)); opacity: 0; }
+  }
+  @media (max-height: 620px) { .candle-scene { height: 7.2rem; margin-block: 0; } .letter-sheet { padding-block: 2.45rem 1.6rem; } }
+  @media (prefers-reduced-motion: reduce) {
+    .wish-letter[open], .wish-letter[open]::backdrop, .flame, .made-wish .petals i, .made-wish .revealed-note { animation: none; }
+    .wish-trigger, .candle-action, .flame, .candle-halo, .close-letter { transition: none; }
+    .wish-trigger:active, .wish-trigger:hover, .candle-action:active, .candle-action:hover { transform: none; }
+  }
+</style>

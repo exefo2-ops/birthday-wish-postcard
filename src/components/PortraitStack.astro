@@ -1,0 +1,203 @@
+---
+import Flower from './Flower.astro';
+import { photos, photoPath } from '../data/photos';
+
+const favorites = ['city-stroll', 'sisters', 'sunshine-selfie', 'gala-portrait'];
+const positions = ['front', 'back', 'spare', 'middle'];
+---
+
+<div class="portraits" data-portrait-stack role="group" aria-label="Favorite photos">
+  <div class="print-surface">
+    {favorites.map((file, slot) => {
+      const index = photos.findIndex(photo => photo.file === file);
+      const photo = photos[index];
+      const cover = slot === 0;
+      const small = cover ? photoPath('cover') : photoPath(file, true);
+      return <a class={`print print-${positions[slot]}`} href={photoPath(file)} data-open-photo={index}
+        data-favorite={slot} data-print-title={photo.title} aria-label={`Open album photo, ${photo.title}`}
+        aria-hidden={cover ? undefined : 'true'} tabindex={cover ? undefined : '-1'} draggable="false">
+        <img src={small} srcset={`${small} ${cover ? 480 : 420}w, ${photoPath(file)} 1080w`}
+          sizes="(max-width: 640px) 47vw, (max-width: 1000px) 27vw, 310px"
+          width="480" height="640" fetchpriority={cover ? 'high' : 'auto'} draggable="false"
+          alt={photo.alt} style={`object-position:${photo.focus}`} />
+        <span class="print-caption">{photo.title} <span aria-hidden="true">♡</span></span>
+      </a>;
+    })}
+  </div>
+  <div class="pressed-flower"><Flower /></div>
+  <button class="turn-print" data-turn-print type="button" aria-label="Next cover photo" hidden>
+    <span class="turn-icon" aria-hidden="true"></span> Next photo
+  </button>
+  <span class="print-announcement" role="status" aria-live="polite" aria-atomic="true"></span>
+</div>
+
+<script>
+  const stack = document.querySelector<HTMLElement>('[data-portrait-stack]')!;
+  const surface = stack.querySelector<HTMLElement>('.print-surface')!;
+  const prints = [...surface.querySelectorAll<HTMLAnchorElement>('[data-favorite]')];
+  const turnButton = stack.querySelector<HTMLButtonElement>('[data-turn-print]')!;
+  const announcement = stack.querySelector<HTMLElement>('.print-announcement')!;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  type Pose = { transform: string; opacity: number };
+  type Gesture = { id: number; x: number; y: number; time: number; dragging: boolean };
+  let current = 0;
+  let gesture: Gesture | undefined;
+  let swallowClick = false;
+  let animations: Animation[] = [];
+  const wrap = (index: number) => (index + prints.length) % prints.length;
+
+  function pose(print: HTMLElement): Pose {
+    const style = getComputedStyle(print);
+    return { transform: style.transform, opacity: Number(style.opacity) };
+  }
+
+  function stopAnimations() {
+    animations.forEach(animation => animation.cancel());
+    animations = [];
+  }
+
+  function clearPull() {
+    for (const print of prints) {
+      print.style.removeProperty('transform');
+      delete print.dataset.revealing;
+    }
+    delete stack.dataset.dragging;
+    gesture = undefined;
+  }
+
+  function settle(step: number) {
+    const before = prints.map(pose);
+    const outgoing = prints[current];
+    const transferFocus = document.activeElement === outgoing;
+    stopAnimations();
+    clearPull();
+    stack.dataset.touched = '';
+    current = wrap(current + step);
+    if (step && transferFocus) {
+      prints[current].removeAttribute('aria-hidden');
+      prints[current].tabIndex = 0;
+      prints[current].focus({ preventScroll: true });
+    }
+    prints.forEach((print, index) => {
+      const front = index === current;
+      const position = front ? 'front' : index === wrap(current + 1) ? 'back' : index === wrap(current - 1) ? 'middle' : 'spare';
+      print.classList.remove('print-front', 'print-middle', 'print-back', 'print-spare');
+      print.classList.add('print-' + position);
+      print.tabIndex = front ? 0 : -1;
+      if (front) print.removeAttribute('aria-hidden');
+      else print.setAttribute('aria-hidden', 'true');
+    });
+    if (step) {
+      announcement.textContent = `${prints[current].dataset.printTitle}, favorite photo ${current + 1} of ${prints.length}.`;
+    }
+    if (reduced.matches) return;
+    prints.forEach((print, index) => {
+      const from = before[index];
+      const to = pose(print);
+      if (from.transform === to.transform && from.opacity === to.opacity) return;
+      const frames: Keyframe[] = [from, to];
+      if (step && print === outgoing) {
+        const direction = -Math.sign(step);
+        frames.splice(0, frames.length,
+          { ...from, zIndex: 5, offset: 0 },
+          { transform: `perspective(800px) translate(${direction * 41}%, -6%) rotate(${direction * 15}deg) rotateY(${direction * 33}deg)`, opacity: .05, zIndex: 5, offset: .46 },
+          { ...to, opacity: 0, zIndex: 0, offset: .47 },
+          { ...to, zIndex: 0, offset: 1 });
+      }
+      animations.push(print.animate(frames, { duration: step ? 450 : 360, easing: 'cubic-bezier(.2,.76,.25,1)' }));
+    });
+  }
+
+  surface.addEventListener('pointerdown', event => {
+    if (!event.isPrimary) {
+      if (gesture?.dragging) settle(0);
+      gesture = undefined;
+      return;
+    }
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    if (!(event.target instanceof Element) || !event.target.closest('.print-front')) return;
+    stopAnimations();
+    stack.dataset.touched = '';
+    swallowClick = false;
+    gesture = { id: event.pointerId, x: event.clientX, y: event.clientY, time: performance.now(), dragging: false };
+  });
+
+  surface.addEventListener('pointermove', event => {
+    if (!gesture || gesture.id !== event.pointerId) return;
+    const dx = event.clientX - gesture.x;
+    const dy = event.clientY - gesture.y;
+    if (!gesture.dragging) {
+      if (Math.abs(dy) > 9 && Math.abs(dy) > Math.abs(dx) * 1.1) { gesture = undefined; return; }
+      if (Math.abs(dx) < 7 || Math.abs(dx) < Math.abs(dy) * 1.1) return;
+      gesture.dragging = true;
+      swallowClick = true;
+      prints[current].setPointerCapture(event.pointerId);
+      stack.dataset.dragging = '';
+    }
+    const width = prints[current].offsetWidth;
+    const pull = Math.max(-.7, Math.min(.7, dx / width));
+    const step = dx < 0 ? 1 : -1;
+    const under = prints[wrap(current + step)];
+    const other = prints[wrap(current - step)];
+    delete other.dataset.revealing;
+    other.style.removeProperty('transform');
+    under.dataset.revealing = '';
+    if (reduced.matches) return;
+    const progress = Math.min(1, Math.abs(pull) * 2);
+    const underX = step > 0 ? -19 : 18;
+    const underAngle = step > 0 ? -16 : 13;
+    under.style.transform = `translate(${underX * (1 - progress)}%, ${(step > 0 ? -1 : -5) * (1 - progress)}%) rotate(${underAngle + (-5 - underAngle) * progress}deg)`;
+    prints[current].style.transform = `translate(${pull * width * .88}px, ${Math.max(-15, Math.min(15, dy * .2))}px) rotate(${-5 + pull * 18}deg)`;
+  });
+
+  surface.addEventListener('pointerup', event => {
+    if (!gesture || gesture.id !== event.pointerId) return;
+    if (!gesture.dragging) { gesture = undefined; return; }
+    const dx = event.clientX - gesture.x;
+    const speed = Math.abs(dx) / Math.max(1, performance.now() - gesture.time);
+    const committed = Math.abs(dx) >= prints[current].offsetWidth * .19 || (Math.abs(dx) >= 24 && speed > .6);
+    settle(committed ? (dx < 0 ? 1 : -1) : 0);
+  });
+  surface.addEventListener('pointercancel', () => { if (gesture?.dragging) settle(0); else gesture = undefined; });
+  surface.addEventListener('lostpointercapture', () => { if (gesture?.dragging) settle(0); });
+  surface.addEventListener('click', event => {
+    if (swallowClick && event.detail !== 0) {
+      swallowClick = false;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  }, true);
+  surface.addEventListener('keydown', event => {
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      settle(event.key === 'ArrowRight' ? 1 : -1);
+    }
+  });
+  turnButton.addEventListener('click', () => settle(1));
+  turnButton.hidden = false;
+</script>
+
+<style>
+  .print-surface { position:absolute; inset:0; clip-path:inset(-15% -8% -10%); }
+  .print-surface .print { -webkit-user-drag:none; user-select:none; -webkit-user-select:none; backface-visibility:hidden; }
+  .print-surface img { -webkit-user-drag:none; }
+  .print-front { z-index:3; touch-action:pan-y pinch-zoom; cursor:grab; }
+  .print-middle { z-index:1; }
+  .print-back { z-index:0; }
+  .print-back, .print-middle, .print-spare { pointer-events:none; }
+  .print-spare { z-index:0; transform:rotate(-3deg) scale(.97); opacity:0; }
+  .print[data-revealing] { z-index:2; }
+  .portraits[data-dragging] .print-front { cursor:grabbing; }
+  .portraits[data-touched] .print { transition:none; animation:none; }
+  .turn-print { position:absolute; bottom:-2%; left:0; z-index:3; display:inline-flex; align-items:center; gap:.53rem; min-height:46px; padding:.45rem .65rem; border:0; border-radius:1.5rem; color:var(--wine); background:var(--paper); font:600 .93rem/1 var(--sans); }
+  .turn-print[hidden] { display:none; }
+  .turn-icon { position:relative; width:14px; height:14px; }
+  .turn-icon::before, .turn-icon::after { content:''; position:absolute; display:block; width:10px; height:12px; border:1px solid currentColor; border-radius:1px; }
+  .turn-icon::before { top:0; left:1px; transform:rotate(-15deg); }
+  .turn-icon::after { top:1px; left:4px; background:var(--paper); transform:rotate(7deg); }
+  .turn-print:hover { text-decoration:underline; text-underline-offset:3px; }
+  .print-announcement { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  @media (max-width:640px) {
+    .turn-print { bottom:-4%; left:-5%; }
+  }
+</style>
