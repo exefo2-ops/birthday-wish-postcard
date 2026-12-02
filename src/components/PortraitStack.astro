@@ -159,7 +159,9 @@ const positions = ['front', 'back', 'spare', 'middle'];
     settle(committed ? (dx < 0 ? 1 : -1) : 0);
   });
   surface.addEventListener('pointercancel', () => { if (gesture?.dragging) settle(0); else gesture = undefined; });
-  surface.addEventListener('lostpointercapture', () => { if (gesture?.dragging) settle(0); });
+  surface.addEventListener('lostpointercapture', event => {
+    if (gesture?.dragging && gesture.id === event.pointerId && event.target === prints[current]) settle(0);
+  });
   surface.addEventListener('click', event => {
     if (swallowClick && event.detail !== 0) {
       swallowClick = false;
