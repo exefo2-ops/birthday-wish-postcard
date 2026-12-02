@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#273f73">
+    <meta name="description" content="A birthday postcard from afar. Make a wish and blow out the candles.">
+    <meta property="og:title" content="A birthday postcard for you">
+    <meta property="og:description" content="There’s a little cake waiting for you. Open your card and make a wish.">
+    <title>A birthday postcard for you</title>
+    <link rel="icon" href="data:,🎂">
+    <link rel="stylesheet" href="card.css">
+    <link rel="stylesheet" href="cake.css">
+    <script src="card.js" defer></script>
+  </head>
+  <body>
+    <main class="postcard">
+      <div class="card-inner">
+        <div class="art" aria-hidden="true">
+          <div class="stamp-shadow">
+            <div class="stamp">
+              <div class="stamp-face">
+                <div class="stamp-title">Birthday Post</div>
+                <div class="twinkle stars-a">✦</div>
+                <div class="twinkle stars-b">✧</div>
+                <div class="twinkle stars-c">✦</div>
+                <div class="twinkle stars-d">✧</div>
+                <div class="birthday-cake" aria-hidden="true">
+                  <i class="cake-foot"></i><i class="cake-stem"></i><i class="cake-plate"></i>
+                  <div class="cake-sponge"><i class="cake-swags"></i></div>
+                  <i class="cake-top"></i>
+                  <div class="cake-candles"><i></i><i></i><i></i></div>
+                </div>
+                <div class="stamp-bottom"><span></span> Air Mail <span></span></div>
+              </div>
+            </div>
+          </div>
+          <div class="postmark">
+            <div class="seal">SPECIAL<span>♥</span>DELIVERY</div>
+            <div class="waves"><i></i><i></i><i></i></div>
+          </div>
+        </div>
+        <div class="letter">
+          <p class="salutation">Dear you,</p>
+          <h1>Happy<br> <em>Birthday!</em></h1>
+          <p class="message">I wish I could be there to sneak you an extra slice. For now, this little cake is all yours.</p>
+          <div class="wish-zone">
+            <button class="wish" hidden type="button">Blow out the candles</button>
+            <p class="wish-note" role="status" aria-live="polite"></p>
+          </div>
+          <p class="signoff"><span aria-hidden="true">♡</span> From afar, with love</p>
+        </div>
+      </div>
+    </main>
+    <div id="confetti" aria-hidden="true"></div>
+  </body>
+</html>
