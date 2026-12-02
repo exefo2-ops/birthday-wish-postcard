@@ -32,12 +32,12 @@ const positions = ['front', 'back', 'spare', 'middle'];
 </div>
 
 <script>
+  import { motionPaused, onMotionChange } from '../lib/motion';
   const stack = document.querySelector<HTMLElement>('[data-portrait-stack]')!;
   const surface = stack.querySelector<HTMLElement>('.print-surface')!;
   const prints = [...surface.querySelectorAll<HTMLAnchorElement>('[data-favorite]')];
   const turnButton = stack.querySelector<HTMLButtonElement>('[data-turn-print]')!;
   const announcement = stack.querySelector<HTMLElement>('.print-announcement')!;
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   type Pose = { transform: string; opacity: number };
   type Gesture = { id: number; x: number; y: number; time: number; dragging: boolean };
   let current = 0;
@@ -90,7 +90,7 @@ const positions = ['front', 'back', 'spare', 'middle'];
     if (step) {
       announcement.textContent = `${prints[current].dataset.printTitle}, favorite photo ${current + 1} of ${prints.length}.`;
     }
-    if (reduced.matches) return;
+    if (motionPaused()) return;
     prints.forEach((print, index) => {
       const from = before[index];
       const to = pose(print);
@@ -134,6 +134,7 @@ const positions = ['front', 'back', 'spare', 'middle'];
       prints[current].setPointerCapture(event.pointerId);
       stack.dataset.dragging = '';
     }
+    if (motionPaused()) return;
     const width = prints[current].offsetWidth;
     const pull = Math.max(-.7, Math.min(.7, dx / width));
     const step = dx < 0 ? 1 : -1;
@@ -142,7 +143,6 @@ const positions = ['front', 'back', 'spare', 'middle'];
     delete other.dataset.revealing;
     other.style.removeProperty('transform');
     under.dataset.revealing = '';
-    if (reduced.matches) return;
     const progress = Math.min(1, Math.abs(pull) * 2);
     const underX = step > 0 ? -19 : 18;
     const underAngle = step > 0 ? -16 : 13;
@@ -159,6 +159,12 @@ const positions = ['front', 'back', 'spare', 'middle'];
     settle(committed ? (dx < 0 ? 1 : -1) : 0);
   });
   surface.addEventListener('pointercancel', () => { if (gesture?.dragging) settle(0); else gesture = undefined; });
+  onMotionChange(() => {
+    if (motionPaused()) {
+      stopAnimations();
+      clearPull();
+    }
+  });
   surface.addEventListener('lostpointercapture', event => {
     if (gesture?.dragging && gesture.id === event.pointerId && event.target === prints[current]) settle(0);
   });

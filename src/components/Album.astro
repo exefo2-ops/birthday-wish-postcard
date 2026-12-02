@@ -1,5 +1,6 @@
 ---
 import { photos, photoPath } from '../data/photos';
+import ExperienceControls from './ExperienceControls.astro';
 ---
 <section class="album" id="album" aria-labelledby="album-title">
   <div class="shell">
@@ -23,7 +24,7 @@ import { photos, photoPath } from '../data/photos';
 </section>
 <dialog class="viewer" aria-labelledby="viewer-caption">
   <div class="viewer-inner">
-    <div class="viewer-head"><span>Photo album</span><button type="button" class="round close" aria-label="Close photo viewer" autofocus><span>Close</span><i aria-hidden="true">×</i></button></div>
+    <div class="viewer-head"><ExperienceControls place="viewer" /><button type="button" class="round close" aria-label="Close photo viewer" autofocus><span>Close</span><i aria-hidden="true">×</i></button></div>
     <div class="viewer-stage" aria-busy="false"><p class="viewer-notice" role="status"></p></div>
     <div class="viewer-progress" aria-hidden="true">
       {photos.map(() => <span><i></i></span>)}
@@ -42,10 +43,10 @@ import { photos, photoPath } from '../data/photos';
 </dialog>
 <script>
   import { photos, photoPath } from '../data/photos';
+  import { motionPaused, onMotionChange } from '../lib/motion';
   const rail = document.querySelector<HTMLUListElement>('.rail')!;
   const scrollButtons = document.querySelectorAll<HTMLButtonElement>('[data-step]');
   const thumb = document.querySelector<HTMLElement>('.track span')!;
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   function updateTrack() {
     if (!rail.clientWidth || !rail.scrollWidth) return;
     const maxScroll = rail.scrollWidth - rail.clientWidth;
@@ -59,7 +60,7 @@ import { photos, photoPath } from '../data/photos';
   scrollButtons.forEach(button => button.addEventListener('click', () => {
     const tile = rail.children[0].getBoundingClientRect().width + parseFloat(getComputedStyle(rail).columnGap);
     const amount = tile * Math.max(1, Math.floor(rail.clientWidth / tile));
-    rail.scrollBy({ left: Number(button.dataset.step) * amount, behavior: reduced.matches ? 'instant' : 'smooth' });
+    rail.scrollBy({ left: Number(button.dataset.step) * amount, behavior: motionPaused() ? 'instant' : 'smooth' });
   }));
   rail.addEventListener('scroll', updateTrack, {passive: true});
   new ResizeObserver(updateTrack).observe(rail);
@@ -123,7 +124,7 @@ import { photos, photoPath } from '../data/photos';
       segment.classList.toggle('passed', index < displayed || finished);
       segment.classList.toggle('current', index === displayed && !finished);
     });
-    if (displayed < 0 || reduced.matches || finished) return;
+    if (displayed < 0 || motionPaused() || finished) return;
     // Keep the whole photograph inside the stage throughout the slow zoom.
     if (picture && (playing || elapsed > 0)) {
       camera = picture.animate([
@@ -194,7 +195,7 @@ import { photos, photoPath } from '../data/photos';
     notice.textContent = next ? '' : 'This photo could not be opened. Choose another photo to continue.';
     if (next) {
       stage.append(next);
-      if (previous && !reduced.matches) {
+      if (previous && !motionPaused()) {
         previous.classList.add('viewer-leaving');
         previous.alt = '';
         previous.setAttribute('aria-hidden', 'true');
@@ -278,10 +279,15 @@ import { photos, photoPath } from '../data/photos';
   }, {passive:true});
   stage.addEventListener('touchcancel', () => { startX = NaN; }, {passive: true});
   document.addEventListener('visibilitychange', () => { if (document.hidden && viewer.open) pause(); });
-  reduced.addEventListener('change', () => {
+  onMotionChange(() => {
+    if (motionPaused()) rail.scrollTo({left: rail.scrollLeft, behavior: 'instant'});
     if (!viewer.open) return;
-    stopClock();
-    stage.querySelectorAll('.viewer-leaving').forEach(image => image.remove());
+    if (motionPaused()) pause();
+    else stopClock();
+    stage.querySelectorAll('.viewer-leaving').forEach(image => {
+      image.getAnimations().forEach(animation => animation.cancel());
+      image.remove();
+    });
     picture?.getAnimations().forEach(animation => animation.cancel());
     renderProgress();
     startClock();
@@ -305,6 +311,8 @@ import { photos, photoPath } from '../data/photos';
   });
 </script>
 <style is:global>
+  .viewer-head { flex-wrap:wrap; gap:.35rem; }
+  .viewer-head .close { margin-inline-start:auto; }
   .viewer .viewer-stage { position:relative; isolation:isolate; }
   .viewer .viewer-image { position:absolute; inset:0; display:block; object-fit:contain; }
   .viewer .viewer-leaving { z-index:1; pointer-events:none; }

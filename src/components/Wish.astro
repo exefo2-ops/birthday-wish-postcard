@@ -1,4 +1,5 @@
 ---
+import ExperienceControls from './ExperienceControls.astro';
 const petals = Array.from({ length: 18 }, (_, i) => {
   const angle = ((i * 137.5) % 360) * Math.PI / 180;
   const spread = 60 + (i * 11) % 92;
@@ -15,9 +16,12 @@ const petals = Array.from({ length: 18 }, (_, i) => {
 
   <dialog class="wish-letter" aria-labelledby="wish-letter-title" data-wish-dialog>
     <div class="letter-sheet">
-      <button class="close-letter" type="button" aria-label="Close birthday wish" data-close-wish>
-        <span aria-hidden="true"></span> Close
-      </button>
+      <div class="wish-toolbar">
+        <ExperienceControls place="wish" />
+        <button class="close-letter" type="button" aria-label="Close birthday wish" data-close-wish>
+          <span aria-hidden="true"></span> Close
+        </button>
+      </div>
       <header>
         <p class="salute">Dear Tita Shiela Mae,</p>
         <h2 id="wish-letter-title">A birthday wish</h2>
@@ -79,7 +83,11 @@ const petals = Array.from({ length: 18 }, (_, i) => {
       document.documentElement.style.overflow = oldOverflow;
       openButton.focus({ preventScroll: true });
     });
-    candleButton.addEventListener('click', () => lightCandle(dialog.classList.contains('made-wish')));
+    candleButton.addEventListener('click', () => {
+      const relighting = dialog.classList.contains('made-wish');
+      lightCandle(relighting);
+      if (!relighting) document.dispatchEvent(new Event('birthday:wish'));
+    });
   }
 </script>
 
@@ -119,6 +127,12 @@ const petals = Array.from({ length: 18 }, (_, i) => {
   .close-letter { display:inline-flex; gap:.45rem; align-items:center; justify-content:center; width:auto; padding-inline:.7rem; font-size:.94rem; border-radius:1rem; }
   .close-letter span, .close-letter span::after { display: block; content: ''; width: 13px; height: 1.5px; border-radius: 2px; background: currentColor; transform: rotate(45deg); }
   .close-letter span::after { transform: rotate(90deg); }
+  .letter-sheet .wish-toolbar {
+    align-self:stretch; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.3rem;
+    margin-bottom:.8rem;
+  }
+  .letter-sheet:has(.wish-toolbar) { padding-top:1rem; }
+  .wish-toolbar .close-letter { position:static; margin-inline-start:auto; }
   .salute, .signature, .wish-letter h2 { font-family: var(--serif, Georgia, serif); }
   .salute { font-size: 1.12rem; font-style: italic; line-height: 1.4; margin: 0 0 .32rem; color: #744c4f; }
   .wish-letter h2 { margin: 0; font-size: clamp(2.45rem, 7vw, 3.2rem); line-height: 1.05; font-weight: 400; letter-spacing: -.055em; }

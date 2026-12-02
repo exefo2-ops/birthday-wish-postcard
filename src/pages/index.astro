@@ -10,6 +10,7 @@ import Album from '../components/Album.astro';
 import PortraitStack from '../components/PortraitStack.astro';
 import Flower from '../components/Flower.astro';
 import GiftEntrance from '../components/GiftEntrance.astro';
+import ExperienceControls from '../components/ExperienceControls.astro';
 const shareUrl = new URL(import.meta.env.BASE_URL, Astro.site);
 const previewImage = new URL('gift-preview.jpg', shareUrl);
 ---
@@ -47,6 +48,7 @@ const previewImage = new URL('gift-preview.jpg', shareUrl);
     <header class="masthead shell">
       <a class="dedication" href="#birthday"><span class="mini-flower"><Flower small /></span> For Tita</a>
       <nav aria-label="Album navigation"><a class="nav-album" href="#album"><i aria-hidden="true"></i>Photo album</a></nav>
+      <ExperienceControls place="album" />
     </header>
     <main>
       <section class="cover shell" id="birthday" aria-labelledby="birthday-title">
