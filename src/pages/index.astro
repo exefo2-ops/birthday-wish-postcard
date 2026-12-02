@@ -10,7 +10,8 @@ import Album from '../components/Album.astro';
 import PortraitStack from '../components/PortraitStack.astro';
 import Flower from '../components/Flower.astro';
 import GiftEntrance from '../components/GiftEntrance.astro';
-const previewImage = new URL(`${import.meta.env.BASE_URL.replace(/\/$/, '')}/gift-preview.jpg`, Astro.site);
+const shareUrl = new URL(import.meta.env.BASE_URL, Astro.site);
+const previewImage = new URL('gift-preview.jpg', shareUrl);
 ---
 <!doctype html>
 <html lang="en">
@@ -20,10 +21,13 @@ const previewImage = new URL(`${import.meta.env.BASE_URL.replace(/\/$/, '')}/gif
     <meta name="theme-color" content="#502b3a" />
     <title>A gift for Tita Shiela Mae</title>
     <meta name="description" content="A little birthday surprise for you, Tita. Tap to open your gift." />
+    <link rel="canonical" href={shareUrl.href} />
+    <meta property="og:url" content={shareUrl.href} />
     <meta property="og:title" content="A gift for Tita Shiela Mae" />
     <meta property="og:description" content="A little birthday surprise for you, Tita." />
     <meta property="og:type" content="website" />
     <meta property="og:image" content={previewImage.href} />
+    <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="A wrapped birthday present for Tita Shiela Mae." />
