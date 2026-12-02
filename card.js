@@ -26,7 +26,7 @@ button.hidden = false;
 button.addEventListener('click', () => {
   const madeWish = card.classList.toggle('wished');
   button.textContent = madeWish ? 'Relight the candles' : 'Blow out the candles';
-  note.textContent = madeWish ? 'May whatever you just wished for find its way to you this year. Happy birthday!': '';
+  note.textContent = madeWish ? 'My wish is that we get to sit at the same table again soon. Maligayang kaarawan, Tita!' : '';
   if (madeWish) celebrate();
   else confetti.replaceChildren();
 });
